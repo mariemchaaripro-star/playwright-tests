@@ -15,8 +15,14 @@
 
 set -euo pipefail
 
-RACINE="$(git rev-parse --show-toplevel)"
-cd "$RACINE"
+# Dossier du projet = parent de scripts/. Il peut être un sous-dossier du dépôt Git (ex. depot/app) :
+# le diff est alors limité à ce dossier et les chemins sont relatifs à lui (git diff --relative).
+PROJET="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJET"
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+  echo "❌ $PROJET n'est pas dans un dépôt Git." >&2
+  exit 2
+fi
 
 CIBLE="origin/main"
 SOURCE="HEAD"
@@ -37,6 +43,28 @@ while [ $# -gt 0 ]; do
     *) echo "Option inconnue : $1 (voir --help)" >&2; exit 2 ;;
   esac
 done
+
+# ---------- 0. Prérequis : échouer tôt, avant de lancer quoi que ce soit ----------
+MANQUANTS=()
+for fichier in REVIEW.md CLAUDE.md .claude/prompts/revue-mr.md docs/revue/MODELE_RAPPORT_REVUE.md \
+  scripts/verifier.sh scripts/connectivite.py scripts/resume_resultats.py; do
+  [ -f "$fichier" ] || MANQUANTS+=("$fichier")
+done
+if [ "${#MANQUANTS[@]}" -gt 0 ]; then
+  echo "❌ Fichiers de l'outillage de revue absents de $PROJET :" >&2
+  printf '   - %s\n' "${MANQUANTS[@]}" >&2
+  echo "   Copier ces fichiers depuis le projet prototype, à ces mêmes chemins." >&2
+  exit 2
+fi
+if [ "$SANS_CLAUDE" -eq 0 ] && ! command -v claude >/dev/null; then
+  echo "❌ La commande « claude » est introuvable dans ce terminal." >&2
+  echo "   L'extension VS Code ne l'installe pas. Au choix :" >&2
+  echo "   - installer Claude Code en ligne de commande : curl -fsSL https://claude.ai/install.sh | bash" >&2
+  echo "     puis lancer « claude » une fois pour se connecter ;" >&2
+  echo "   - ou, dans le panneau Claude de VS Code, taper : /revue-code $CIBLE" >&2
+  echo "   - ou relancer avec --sans-claude pour préparer seulement le contexte et les tests." >&2
+  exit 2
+fi
 
 # Résout une référence ; tente un « git fetch » pour les branches distantes absentes en local.
 resoudre() {
@@ -59,18 +87,22 @@ NOM_SOURCE="$SOURCE"
 SLUG="$(printf '%s' "$NOM_SOURCE" | tr -c 'A-Za-z0-9._-' '-')"
 SORTIE="${SORTIE:-reports/revue/revue-$SLUG.md}"
 
+# Sous-dossier du dépôt où se trouve le projet (vide si le projet est à la racine).
+DOSSIER="$(git rev-parse --show-prefix)"
+DOSSIER="${DOSSIER%/}"
+
 CONTEXTE="reports/revue/contexte"
 rm -rf "$CONTEXTE"
 mkdir -p "$CONTEXTE" "$(dirname "$SORTIE")"
 
-if git diff --quiet "$BASE" "$SHA_SOURCE"; then
-  echo "Aucune modification entre $CIBLE et $SOURCE : rien à relire."
+if git diff --quiet --relative "$BASE" "$SHA_SOURCE"; then
+  echo "Aucune modification entre $CIBLE et $SOURCE dans ${DOSSIER:-le dépôt} : rien à relire."
   exit 0
 fi
 
 # ---------- 1. Contexte de la MR ----------
-git diff --unified=10 "$BASE" "$SHA_SOURCE" >"$CONTEXTE/diff.patch"
-FICHIERS_MODIFIES="$(git diff --name-only --diff-filter=d "$BASE" "$SHA_SOURCE")"
+git diff --relative --unified=10 "$BASE" "$SHA_SOURCE" >"$CONTEXTE/diff.patch"
+FICHIERS_MODIFIES="$(git diff --relative --name-only --diff-filter=d "$BASE" "$SHA_SOURCE")"
 {
   echo "# Contexte de la merge request"
   echo
@@ -78,9 +110,10 @@ FICHIERS_MODIFIES="$(git diff --name-only --diff-filter=d "$BASE" "$SHA_SOURCE")
   echo "|---|---|"
   echo "| Branche source | \`$NOM_SOURCE\` (\`$(git rev-parse --short "$SHA_SOURCE")\`) |"
   echo "| Branche cible | \`$CIBLE\` (\`$(git rev-parse --short "$SHA_CIBLE")\`) |"
+  echo "| Dossier relu | \`${DOSSIER:-racine du dépôt}\` (chemins relatifs à ce dossier) |"
   echo "| Base commune | \`$(git rev-parse --short "$BASE")\` |"
   echo "| Commits relus | $(git rev-list --count "$BASE..$SHA_SOURCE") |"
-  echo "| Bilan | $(git diff --shortstat "$BASE" "$SHA_SOURCE" | sed 's/^ *//') |"
+  echo "| Bilan | $(git diff --relative --shortstat "$BASE" "$SHA_SOURCE" | sed 's/^ *//') |"
   echo
   echo "## Commits"
   echo
@@ -88,7 +121,7 @@ FICHIERS_MODIFIES="$(git diff --name-only --diff-filter=d "$BASE" "$SHA_SOURCE")
   echo
   echo "## Fichiers modifiés"
   echo
-  git diff --name-status "$BASE" "$SHA_SOURCE" | sed 's/^/    /'
+  git diff --relative --name-status "$BASE" "$SHA_SOURCE" | sed 's/^/    /'
   echo
   # Les fichiers sont lus et les tests exécutés sur la copie de travail : elle doit correspondre à la source.
   if [ -n "$FICHIERS_MODIFIES" ] && ! git diff --quiet "$SHA_SOURCE" -- $FICHIERS_MODIFIES; then
@@ -100,7 +133,11 @@ FICHIERS_MODIFIES="$(git diff --name-only --diff-filter=d "$BASE" "$SHA_SOURCE")
 # ---------- 2. Vérification et tests ----------
 if [ "$SANS_TESTS" -eq 0 ]; then
   echo "▶ Vérification complète (lint, collecte, connectivité, tests)…"
-  bash scripts/verifier.sh --repetitions "$REPETITIONS" >/dev/null || true
+  if bash scripts/verifier.sh --repetitions "$REPETITIONS" >/dev/null; then
+    echo "  ✅ tous les contrôles sont verts"
+  else
+    echo "  ⚠️ des contrôles sont en échec : voir $CONTEXTE/verification.md (la revue continue)"
+  fi
 fi
 if [ -f reports/verification/resume.md ]; then
   cp reports/verification/resume.md "$CONTEXTE/verification.md"
@@ -114,11 +151,6 @@ if [ "$SANS_CLAUDE" -eq 1 ]; then
 fi
 
 # ---------- 3. Revue par Claude Code (lecture seule) ----------
-if ! command -v claude >/dev/null; then
-  echo "Claude Code (commande « claude ») est introuvable : https://code.claude.com/docs" >&2
-  exit 1
-fi
-
 echo "▶ Revue de code par Claude…"
 # Outils limités à la lecture : Claude ne peut ni modifier un fichier ni lancer de commande.
 claude -p "$(cat .claude/prompts/revue-mr.md)" \

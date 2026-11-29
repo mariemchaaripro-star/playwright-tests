@@ -28,7 +28,41 @@ Ce document explique comment la revue de code automatisée fonctionne, comment l
 | `ci/gitlab-ci.revue.yml` | Jobs GitLab CI : `verification` (bloquant) et `revue-claude` (commentaire sur la MR). |
 | `.gitlab/merge_request_templates/Default.md`, `.github/pull_request_template.md` | Liste de contrôle de l'auteur. |
 
-## 2. Lancer une revue sur son poste
+## 2. Installer l'outillage dans un autre projet
+
+Le projet peut être à la racine du dépôt Git **ou dans un sous-dossier** (ex. `depot/app`) : les scripts
+travaillent dans le dossier parent de `scripts/`, et la revue ne porte que sur les fichiers de ce dossier.
+
+1. Copier ces fichiers **dans le dossier du projet**, aux mêmes chemins :
+   ```
+   REVIEW.md
+   CLAUDE.md
+   .claude/prompts/revue-mr.md
+   .claude/skills/revue-code/SKILL.md
+   docs/revue/MODELE_RAPPORT_REVUE.md
+   scripts/verifier.sh
+   scripts/connectivite.py
+   scripts/resume_resultats.py
+   scripts/revue_mr.sh
+   ```
+2. **Adapter `CLAUDE.md`** au projet : commandes, structure des dossiers, conventions. Adapter si besoin
+   le schéma des couches de `REVIEW.md` §5.1.
+3. Installer `ruff` dans l'environnement du projet (`pip install ruff`, puis l'ajouter à `requirements.txt`) :
+   sinon les contrôles « Lint » et « Format » sont en échec.
+4. Si le projet n'a pas de `config/settings.py` avec `base_url` / `api_url`, indiquer les URL à contrôler :
+   `export URLS_A_VERIFIER=https://recette.exemple.com,https://api.recette.exemple.com`.
+5. Installer **Claude Code en ligne de commande** pour `scripts/revue_mr.sh` : l'extension VS Code
+   ne fournit pas la commande `claude` au terminal.
+   ```bash
+   curl -fsSL https://claude.ai/install.sh | bash
+   claude        # une première fois, pour se connecter
+   ```
+   Sans la ligne de commande, la commande `/revue-code` du panneau Claude de VS Code fonctionne aussi.
+
+Si un fichier manque ou si `claude` est introuvable, `scripts/revue_mr.sh` s'arrête **avant** de lancer
+quoi que ce soit et indique quoi faire.
+
+## 3. Lancer une revue sur son poste
 
 Prérequis : environnement Python du projet installé, `playwright install chromium`, fichier `.env`,
 Claude Code installé et connecté (extension VS Code ou commande `claude`).
@@ -61,7 +95,7 @@ Options utiles :
 
 Pour seulement vérifier le projet, sans revue : `bash scripts/verifier.sh` (code de sortie 0 = tout est vert).
 
-## 3. Revue automatique sur chaque MR (GitLab CI)
+## 4. Revue automatique sur chaque MR (GitLab CI)
 
 1. Ajouter dans le `.gitlab-ci.yml` du projet :
    ```yaml
@@ -81,7 +115,7 @@ Points d'attention :
 Sur **GitHub**, le service Code Review de Claude (offres Team / Enterprise) lit directement `REVIEW.md` et
 `CLAUDE.md` : aucun job n'est nécessaire.
 
-## 4. Lire un rapport
+## 5. Lire un rapport
 
 - **Verdict** : ✅ Approuvée / ⚠️ Approuvée avec réserves / ❌ Modifications demandées (règles dans `REVIEW.md` §3).
 - **Section 2** : les tests exécutés et leur interprétation. Catégories : ❌ Échec (vérification),
@@ -93,7 +127,7 @@ Sur **GitHub**, le service Code Review de Claude (offres Team / Enterprise) lit 
 La revue automatisée **ne remplace pas** la revue humaine : elle la prépare. Le relecteur humain valide
 ou écarte chaque remarque et reste responsable de l'approbation.
 
-## 5. Faire évoluer les règles
+## 6. Faire évoluer les règles
 
 | Constat | Action |
 |---|---|

@@ -29,7 +29,8 @@ CAUSES_ENVIRONNEMENT = {
     r"Variable d'environnement manquante": "configuration manquante (.env)",
 }
 # Emplacement d'un cadre de pile appartenant au projet (et non à une bibliothèque).
-CADRE_PROJET = re.compile(r"^((?:tests|pages|config|data|utils)/[\w/.-]+\.py):(\d+)", re.MULTILINE)
+# Chemin relatif (pas « .venv/… », pas « /usr/… ») : les bibliothèques sont exclues ensuite.
+CADRE_PROJET = re.compile(r"^(?![./])((?:[\w-]+/)*[\w-]+\.py):(\d+)", re.MULTILINE)
 
 
 @dataclass
@@ -40,6 +41,10 @@ class Resultat:
     cause: str = ""
     emplacement_test: str = ""
     origine: str = ""
+
+
+def est_un_test(chemin: str) -> bool:
+    return Path(chemin).name.startswith("test_") or f"/{chemin}".count("/tests/") > 0
 
 
 def identifiant(cas: ET.Element) -> str:
@@ -60,12 +65,12 @@ def analyser_cas(cas: ET.Element) -> Resultat:
 
     texte = f"{probleme.get('message', '')}\n{probleme.text or ''}"
     message = next((ligne.strip() for ligne in texte.splitlines() if ligne.strip()), "")
-    cadres = CADRE_PROJET.findall(probleme.text or "")
+    cadres = [c for c in CADRE_PROJET.findall(probleme.text or "") if "site-packages" not in c[0]]
     resultat = Resultat(
         ident,
         statut,
         message=message[:220],
-        emplacement_test=next((f"{f}:{n}" for f, n in cadres if f.startswith("tests/")), ""),
+        emplacement_test=next((f"{f}:{n}" for f, n in cadres if est_un_test(f)), ""),
         origine=f"{cadres[-1][0]}:{cadres[-1][1]}" if cadres else "",
     )
     for motif, cause in CAUSES_ENVIRONNEMENT.items():

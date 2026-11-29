@@ -5,6 +5,7 @@ proxy, VPN, site arrêté) de « un test échoue » (problème de code). Toute r
 erreur 4xx/5xx, prouve que le site est joignable. Code de sortie : 0 si tout est joignable, 1 sinon.
 """
 
+import os
 import sys
 import urllib.error
 import urllib.request
@@ -31,14 +32,30 @@ def tester(nom: str, url: str) -> bool:
     return True
 
 
+def cibles_a_tester() -> dict[str, str]:
+    """URL à contrôler : variable URLS_A_VERIFIER si définie, sinon config.settings du projet."""
+    urls = os.getenv("URLS_A_VERIFIER", "")
+    if urls:
+        return {f"URL{i}": url.strip() for i, url in enumerate(urls.split(","), 1) if url.strip()}
+    from config.settings import settings  # lève RuntimeError si une variable obligatoire manque
+
+    attributs = {"UI": "base_url", "API": "api_url"}
+    return {nom: getattr(settings, a) for nom, a in attributs.items() if getattr(settings, a, None)}
+
+
 def main() -> int:
     try:
-        from config.settings import settings
+        cibles = cibles_a_tester()
     except RuntimeError as erreur:  # variable d'environnement manquante (config/settings.py)
         print(f"CONFIGURATION INVALIDE : {erreur}")
         return 1
+    except ImportError:
+        print("IGNORÉ : pas de config/settings.py ; définir URLS_A_VERIFIER=url1,url2")
+        return 0
+    if not cibles:
+        print("IGNORÉ : aucune URL (base_url / api_url) ; définir URLS_A_VERIFIER=url1,url2")
+        return 0
 
-    cibles = {"UI": settings.base_url, "API": settings.api_url}
     resultats = [tester(nom, url) for nom, url in cibles.items()]
     if not all(resultats):
         print(

@@ -9,8 +9,9 @@
 
 set -uo pipefail
 
-RACINE="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-cd "$RACINE" || exit 2
+# Dossier du projet = parent de scripts/ (fonctionne aussi si le projet est un sous-dossier du dépôt).
+PROJET="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJET" || exit 2
 
 SORTIE="reports/verification"
 REPETITIONS=1
