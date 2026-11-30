@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vérification automatique du projet : lint, format, collecte, connectivité, exécution des tests.
+# Vérification automatique du projet : lint, format, collecte, connectivité, architecture, tests.
 # Écrit reports/verification/resume.md (lu par la revue de code) et les journaux de chaque contrôle.
 # Code de sortie : 0 = tout est vert ; 1 = au moins un contrôle en échec ; 2 = erreur d'utilisation.
 #
@@ -64,6 +64,7 @@ controle "Collecte des tests (pytest --collect-only)" collecte.log \
   "$PYTHON" -m pytest --collect-only -q -p no:cacheprovider \
   --junitxml="$SORTIE/collecte-junit.xml" --html="$SORTIE/collecte.html"
 controle "Connectivité des environnements testés" connectivite.log "$PYTHON" scripts/connectivite.py
+controle "Architecture (REVIEW_ARCHITECTURE.md)" architecture.log "$PYTHON" scripts/verifier_architecture.py
 
 for ((i = 1; i <= REPETITIONS; i++)); do
   libelle="Exécution des tests"
@@ -102,6 +103,8 @@ shopt -u nullglob
     echo
   fi
   cat "$SORTIE/resume-tests.md"
+  echo
+  cat "$SORTIE/architecture.log"
 } >"$SORTIE/resume.md"
 
 echo

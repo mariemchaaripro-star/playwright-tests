@@ -61,8 +61,23 @@ Ne jamais présenter un test non exécuté comme réussi.>
 
 ## 4. Problèmes de conception et mauvaises pratiques
 
+### 4.1 Conformité au référentiel d'architecture (REVIEW_ARCHITECTURE.md)
+
+| Thème | Règles | Statut pour la MR | Remarques |
+|---|---|---|---|
+| Structure du projet | ARCH-1.x | ✅ / ⚠️ / ❌ | <identifiants des remarques, ex. C2> |
+| Rôle des couches | ARCH-2.x | ✅ / ⚠️ / ❌ | |
+| Fixtures et conftest | ARCH-3.x | ✅ / ⚠️ / ❌ | |
+| Page Objects | ARCH-4.x | ✅ / ⚠️ / ❌ | |
+| Données de test | ARCH-5.x | ✅ / ⚠️ / ❌ | |
+| Fiabilité des tests | ARCH-6.x | ✅ / ⚠️ / ❌ | |
+| Markers et exécution | ARCH-7.x | ✅ / ⚠️ / ❌ | |
+| Conventions de code | ARCH-8.x | ✅ / ⚠️ / ❌ | |
+
+### 4.2 Remarques
+
 <Architecture, SOLID, DRY, fiabilité des tests, sélecteurs, gestion des exceptions, maintenabilité.
-Même format, identifiants C1, C2…>
+Même format, identifiants C1, C2… Citer la règle `ARCH-x.y` dans le titre quand elle s'applique.>
 
 ## 5. Risques de sécurité
 

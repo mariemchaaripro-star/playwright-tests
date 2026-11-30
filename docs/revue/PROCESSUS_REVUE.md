@@ -16,6 +16,8 @@ Ce document explique comment la revue de code automatisée fonctionne, comment l
 
 | Fichier | Rôle |
 |---|---|
+| `REVIEW_ARCHITECTURE.md` | **Référentiel d'architecture** (règles `ARCH-x.y`, gravités) ; prioritaire sur `REVIEW.md`. |
+| `scripts/verifier_architecture.py` | Contrôle automatique des règles d'architecture marquées 🤖, avec `fichier:ligne`. |
 | `REVIEW.md` | **Règles de revue** : posture, périmètre, gravités, critères (architecture, SOLID, fiabilité des tests, exceptions, sécurité, performances, maintenabilité). Référence unique. |
 | `CLAUDE.md` | Conventions du projet ; importe `REVIEW.md` pour toute session Claude Code sur le projet. |
 | `.claude/prompts/revue-mr.md` | Méthode de revue en 5 passes et consignes de rendu (utilisée en CI et par `/revue-code`). |
@@ -36,6 +38,7 @@ travaillent dans le dossier parent de `scripts/`, et la revue ne porte que sur l
 1. Copier ces fichiers **dans le dossier du projet**, aux mêmes chemins :
    ```
    REVIEW.md
+   REVIEW_ARCHITECTURE.md
    CLAUDE.md
    .claude/prompts/revue-mr.md
    .claude/skills/revue-code/SKILL.md
@@ -43,6 +46,7 @@ travaillent dans le dossier parent de `scripts/`, et la revue ne porte que sur l
    scripts/verifier.sh
    scripts/connectivite.py
    scripts/resume_resultats.py
+   scripts/verifier_architecture.py
    scripts/revue_mr.sh
    ```
 2. **Adapter `CLAUDE.md`** au projet : commandes, structure des dossiers, conventions. Adapter si besoin

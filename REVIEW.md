@@ -59,6 +59,14 @@ Verdict de la revue :
 
 ### 5.1 Architecture et respect des couches
 
+Le **référentiel d'architecture détaillé** (structure, rôle des couches, fixtures, Page Objects, données,
+fiabilité, markers, conventions) est dans `REVIEW_ARCHITECTURE.md`, inclus ci-dessous. **Il prévaut** sur
+les règles de ce fichier en cas de conflit. Citer l'identifiant `ARCH-x.y` dans chaque remarque concernée.
+
+@REVIEW_ARCHITECTURE.md
+
+Rappels généraux :
+
 Couches du projet et sens autorisé des dépendances :
 
 ```

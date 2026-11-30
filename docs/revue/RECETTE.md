@@ -31,6 +31,7 @@ Le poste doit accéder à `www.saucedemo.com` et `jsonplaceholder.typicode.com`.
 | R11 | Revue complète | `bash scripts/revue_mr.sh --cible origin/main` | rapport `reports/revue/revue-<branche>.md` conforme au modèle, remarques avec `fichier:ligne` |
 | R12 | Commande `/revue-code` | dans Claude Code (VS Code) : `/revue-code origin/main` | même rapport, synthèse affichée dans la conversation |
 | R13 | CI GitLab | ouvrir une MR de test | job `verification` vert/rouge selon les tests ; commentaire de revue publié par `revue-claude` |
+| R14 | Contrôle d'architecture | `python scripts/verifier_architecture.py` | écarts listés avec règle, gravité et `fichier:ligne` ; 0 écart et code 0 sur un projet conforme |
 
 ## 3. Procès-verbal de recette
 
@@ -52,6 +53,7 @@ Recette du 2026-11-27, conteneur Linux (Python 3.13), **sans accès réseau aux 
 | R11 | ✅ Conforme | Rapport de 253 lignes (`docs/revue/exemples/revue-pr-1.md`) ; les 19 références `fichier:ligne` ont été vérifiées ; les anomalies S1 et A1 ont été reproduites |
 | R12 | ⏸️ Non exécuté | VS Code n'est pas disponible dans l'environnement de recette |
 | R13 | ⏸️ Non exécuté | Pas d'instance GitLab ; YAML validé syntaxiquement (2 étapes, 2 jobs) |
+| R14 | ✅ Conforme | Jeu d'essai : projet conforme → 0 écart, code 0 ; projet non conforme → les 22 règles 🤖 détectées, chacune avec `fichier:ligne`, code 1. Sur le prototype : 7 écarts réels (pages à la racine de `pages/`, `pages/components/` absent, fixtures dans les tests, `all_text_contents`, markers dans `pytest.ini`) |
 
 Défauts trouvés et corrigés pendant la recette :
 - emplacement répété (« test → origine » identiques) ;

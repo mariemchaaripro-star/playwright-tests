@@ -46,8 +46,9 @@ done
 
 # ---------- 0. Prérequis : échouer tôt, avant de lancer quoi que ce soit ----------
 MANQUANTS=()
-for fichier in REVIEW.md CLAUDE.md .claude/prompts/revue-mr.md docs/revue/MODELE_RAPPORT_REVUE.md \
-  scripts/verifier.sh scripts/connectivite.py scripts/resume_resultats.py; do
+for fichier in REVIEW.md REVIEW_ARCHITECTURE.md CLAUDE.md .claude/prompts/revue-mr.md \
+  docs/revue/MODELE_RAPPORT_REVUE.md scripts/verifier.sh scripts/connectivite.py \
+  scripts/resume_resultats.py scripts/verifier_architecture.py; do
   [ -f "$fichier" ] || MANQUANTS+=("$fichier")
 done
 if [ "${#MANQUANTS[@]}" -gt 0 ]; then
